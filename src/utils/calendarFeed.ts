@@ -67,9 +67,10 @@ export function decodeCalendarFeedToken(token: string): {
     Number.isFinite(rawTs) && rawTs > 0 ? new Date(rawTs) : new Date();
 
   let tz = 'America/Mexico_City';
-  if (parts[5]) {
+  const rawTz = parts.slice(5).join('-');
+  if (rawTz) {
     try {
-      const decoded = fromBase64Url(parts[5]);
+      const decoded = fromBase64Url(rawTz);
       if (decoded) tz = decoded;
     } catch {
       tz = 'America/Mexico_City';
@@ -178,11 +179,22 @@ export function generateIcsFromQuery(searchParams: URLSearchParams): string {
   return generateIcsContent(events);
 }
 
-export function generateIcsFromRequestUrl(rawUrl: string): string {
+export function generateIcsFromRequestUrl(
+  rawUrl: string,
+  fallbackToken?: string | string[]
+): string {
   const url = new URL(rawUrl || '/', 'https://localhost');
   const pathMatch = url.pathname.match(/\/api\/cal\/([A-Za-z0-9_-]+)\//);
   if (pathMatch && pathMatch[1]) {
     const { profile, requestDate } = decodeCalendarFeedToken(pathMatch[1]);
+    const events = generatePreventivePlan(profile, requestDate);
+    return generateIcsContent(events);
+  }
+  const normalizedFallback = Array.isArray(fallbackToken)
+    ? fallbackToken[0]
+    : fallbackToken;
+  if (normalizedFallback && !url.searchParams.has('token')) {
+    const { profile, requestDate } = decodeCalendarFeedToken(normalizedFallback);
     const events = generatePreventivePlan(profile, requestDate);
     return generateIcsContent(events);
   }

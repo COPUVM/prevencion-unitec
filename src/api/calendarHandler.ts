@@ -1,13 +1,23 @@
-import { generateIcsFromRequestUrl } from '../src/utils/calendarFeed';
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
-export default function handler(
-  req: { method?: string; url?: string },
-  res: {
-    statusCode: number;
-    setHeader(name: string, value: string): void;
-    end(chunk?: string): void;
-  }
-) {
+import { generateIcsFromRequestUrl } from '../utils/calendarFeed.ts';
+
+interface CalendarRequest {
+  method?: string;
+  url?: string;
+  query?: Record<string, string | string[] | undefined>;
+}
+
+interface CalendarResponse {
+  statusCode: number;
+  setHeader(name: string, value: string): void;
+  end(chunk?: string): void;
+}
+
+export default function handler(req: CalendarRequest, res: CalendarResponse) {
   const method = (req.method || 'GET').toUpperCase();
 
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -19,13 +29,14 @@ export default function handler(
     return;
   }
 
-  const icsContent = generateIcsFromRequestUrl(req.url || '/');
+  const icsContent = generateIcsFromRequestUrl(req.url || '/', req.query?.token);
   const byteLength = Buffer.byteLength(icsContent, 'utf8');
 
   res.statusCode = 200;
   res.setHeader('Content-Type', 'text/calendar; charset=utf-8');
   res.setHeader('Content-Disposition', 'inline; filename="plan-preventivo-unitec.ics"');
   res.setHeader('Content-Length', String(byteLength));
+  res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Cache-Control', 'public, max-age=3600');
 
   if (method === 'HEAD') {

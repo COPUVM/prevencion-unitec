@@ -389,6 +389,12 @@ export const ExportCalendarFooter: React.FC<ExportCalendarFooterProps> = ({
                 </div>
               </div>
 
+              {!isPrivatePreviewHost && (
+                <p className="text-xs text-[#4B5563] leading-relaxed">
+                  Si tu cuenta de Google restringe calendarios por enlace, elige los estudios uno por uno abajo o descarga el archivo .ICS.
+                </p>
+              )}
+
               {isPrivatePreviewHost && (
                 <p className="text-xs text-[#B45309] font-medium">
                   En la vista previa privada Google Calendar no puede leer el enlace automático; funcionará en tu sitio publicado. Aquí puedes agendar uno por uno o descargar el archivo .ICS.

@@ -256,6 +256,25 @@ test('calendarFeed encodes query-free .ics webcal URL and round-trips profile cl
   assert.ok(icsFromPath.includes('BEGIN:VCALENDAR'));
   assert.ok(icsFromPath.includes('Citología cervical (Papanicolaou) - UNITEC Salud'));
 
+  const icsFromFallbackToken = generateIcsFromRequestUrl('/api/calendar', token).replace(/\r\n /g, '');
+  assert.ok(icsFromFallbackToken.includes('Citología cervical (Papanicolaou) - UNITEC Salud'));
+
+  // Timezone whose base64url encoding contains a hyphen ('-')
+  const tzWithHyphenUrl = buildCalendarFeedUrl(
+    {
+      age: 40,
+      gender: 'male',
+      isSedentary: false,
+      riskFactors: { smoking: false, vaping: false, alcohol: false, ultraprocessed: false },
+      timeZone: 'America/Argentina/Buenos_Aires',
+    },
+    reqDate,
+    'prevencion-unitec.vercel.app',
+    'https'
+  );
+  const hyphenToken = new URL(tzWithHyphenUrl).pathname.split('/api/cal/')[1].split('/')[0];
+  assert.equal(decodeCalendarFeedToken(hyphenToken).profile.timeZone, 'America/Argentina/Buenos_Aires');
+
   // Legacy query string compatibility
   const legacyParams = new URLSearchParams({
     age: '32',
