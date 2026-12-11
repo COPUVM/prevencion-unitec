@@ -352,3 +352,54 @@ test('createEmptyProfileDraft starts blank and validateProfileDraft enforces req
   assert.equal(validResult.profile?.gender, 'female');
   assert.equal(validResult.profile?.isSedentary, false);
 });
+
+test('standalone api/calendar.js has zero imports, canonical default export, and matches calendarFeed byte-for-byte', async () => {
+  const { readFileSync } = await import('node:fs');
+  const rawSource = readFileSync(new URL('../../api/calendar.js', import.meta.url), 'utf8');
+  assert.equal(/^import\s/m.test(rawSource), false);
+  assert.ok(rawSource.includes('export default function handler(req, res)'));
+
+  const mod = await import('../../api/calendar.js');
+  const handler = mod.default;
+  const invoke = (req: { method?: string; url?: string; query?: Record<string, string> }) => {
+    const headers: Record<string, string> = {};
+    let body = '';
+    const res = {
+      statusCode: 0,
+      setHeader(name: string, value: string) {
+        headers[name.toLowerCase()] = value;
+      },
+      end(chunk = '') {
+        body += chunk;
+      },
+    };
+    handler(req, res);
+    return { statusCode: res.statusCode, headers, body };
+  };
+
+  const sampleTokens = [
+    '62-f-1-0010-1797026321626-QW1lcmljYS9NZXhpY29fQ2l0eQ',
+    '32-f-1-1000-1796990400000-QW1lcmljYS9NZXhpY29fQ2l0eQ',
+    '50-m-0-0101-1796990400000-QW1lcmljYS9BcmdlbnRpbmEvQnVlbm9zX0FpcmVz',
+  ];
+
+  for (const token of sampleTokens) {
+    const path = `/api/cal/${token}/plan-preventivo-unitec.ics`;
+    const expected = generateIcsFromRequestUrl(path);
+    const getRes = invoke({ method: 'GET', url: path });
+    assert.equal(getRes.statusCode, 200);
+    assert.equal(getRes.headers['content-type'], 'text/calendar; charset=utf-8');
+    assert.equal(Number(getRes.headers['content-length']), Buffer.byteLength(expected, 'utf8'));
+    assert.equal(getRes.body, expected);
+
+    const rewriteRes = invoke({ method: 'GET', url: `/api/calendar?token=${token}` });
+    assert.equal(rewriteRes.body, expected);
+
+    const queryObjRes = invoke({ method: 'GET', url: '/api/calendar', query: { token } });
+    assert.equal(queryObjRes.body, expected);
+
+    const headRes = invoke({ method: 'HEAD', url: path });
+    assert.equal(headRes.statusCode, 200);
+    assert.equal(headRes.body, '');
+  }
+});
