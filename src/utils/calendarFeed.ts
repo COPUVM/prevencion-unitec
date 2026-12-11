@@ -8,6 +8,94 @@ import { generatePreventivePlan } from './preventiveEngine.ts';
 import { generateIcsContent } from './exportCalendar.ts';
 import { getDefaultTimeZone } from './timezone.ts';
 
+function toBase64Url(input: string): string {
+  const bytes = new TextEncoder().encode(input);
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 1) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function fromBase64Url(encoded: string): string {
+  const padded = encoded.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((encoded.length + 3) % 4);
+  const binary = atob(padded);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return new TextDecoder().decode(bytes);
+}
+
+export function encodeCalendarFeedToken(
+  profile: UserHealthProfile,
+  requestDate: Date = new Date()
+): string {
+  const g = profile.gender === 'female' ? 'f' : 'm';
+  const sed = profile.isSedentary ? '1' : '0';
+  const rf = [
+    profile.riskFactors.smoking ? '1' : '0',
+    profile.riskFactors.vaping ? '1' : '0',
+    profile.riskFactors.alcohol ? '1' : '0',
+    profile.riskFactors.ultraprocessed ? '1' : '0',
+  ].join('');
+  const ts = String(requestDate.getTime());
+  const tzEncoded = toBase64Url(profile.timeZone || getDefaultTimeZone());
+
+  return `${profile.age}-${g}-${sed}-${rf}-${ts}-${tzEncoded}`;
+}
+
+export function decodeCalendarFeedToken(token: string): {
+  profile: UserHealthProfile;
+  requestDate: Date;
+} {
+  const parts = token.trim().split('-');
+  const rawAge = Number(parts[0]);
+  const age = Number.isInteger(rawAge) ? Math.min(95, Math.max(18, rawAge)) : 30;
+  const gender: 'female' | 'male' = parts[1] === 'm' ? 'male' : 'female';
+  const isSedentary = parts[2] === '1';
+  const rf = parts[3] || '0000';
+  const riskFactors = {
+    smoking: rf[0] === '1',
+    vaping: rf[1] === '1',
+    alcohol: rf[2] === '1',
+    ultraprocessed: rf[3] === '1',
+  };
+
+  const rawTs = Number(parts[4]);
+  const requestDate =
+    Number.isFinite(rawTs) && rawTs > 0 ? new Date(rawTs) : new Date();
+
+  let tz = 'America/Mexico_City';
+  if (parts[5]) {
+    try {
+      const decoded = fromBase64Url(parts[5]);
+      if (decoded) tz = decoded;
+    } catch {
+      tz = 'America/Mexico_City';
+    }
+  }
+
+  return {
+    profile: {
+      age,
+      gender,
+      isSedentary,
+      riskFactors,
+      timeZone: tz,
+    },
+    requestDate,
+  };
+}
+
+export function buildCalendarFeedPath(
+  profile: UserHealthProfile,
+  requestDate: Date = new Date()
+): string {
+  const token = encodeCalendarFeedToken(profile, requestDate);
+  return `/api/cal/${token}/plan-preventivo-unitec.ics`;
+}
+
 export function buildCalendarFeedQuery(
   profile: UserHealthProfile,
   requestDate: Date = new Date()
@@ -37,14 +125,19 @@ export function buildCalendarFeedUrl(
   host: string,
   scheme: 'webcal' | 'https' | 'http' = 'webcal'
 ): string {
-  const query = buildCalendarFeedQuery(profile, requestDate);
-  return `${scheme}://${host}/api/calendar.ics?${query}`;
+  const path = buildCalendarFeedPath(profile, requestDate);
+  return `${scheme}://${host}${path}`;
 }
 
 export function parseCalendarFeedQuery(searchParams: URLSearchParams): {
   profile: UserHealthProfile;
   requestDate: Date;
 } {
+  const token = searchParams.get('token');
+  if (token) {
+    return decodeCalendarFeedToken(token);
+  }
+
   const rawAge = Number(searchParams.get('age'));
   const age = Number.isInteger(rawAge) ? Math.min(95, Math.max(18, rawAge)) : 30;
 
@@ -83,4 +176,15 @@ export function generateIcsFromQuery(searchParams: URLSearchParams): string {
   const { profile, requestDate } = parseCalendarFeedQuery(searchParams);
   const events = generatePreventivePlan(profile, requestDate);
   return generateIcsContent(events);
+}
+
+export function generateIcsFromRequestUrl(rawUrl: string): string {
+  const url = new URL(rawUrl || '/', 'https://localhost');
+  const pathMatch = url.pathname.match(/\/api\/cal\/([A-Za-z0-9_-]+)\//);
+  if (pathMatch && pathMatch[1]) {
+    const { profile, requestDate } = decodeCalendarFeedToken(pathMatch[1]);
+    const events = generatePreventivePlan(profile, requestDate);
+    return generateIcsContent(events);
+  }
+  return generateIcsFromQuery(url.searchParams);
 }

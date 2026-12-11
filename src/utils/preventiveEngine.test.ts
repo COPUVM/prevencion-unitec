@@ -13,13 +13,18 @@ import {
 import {
   generateIcsContent,
   formatCalendarExportTitle,
+  generateGoogleCalendarSubscribeLink,
+  generateOutlookSubscribeLink,
+  generateOutlookEventWebLink,
   isAppleMobileDevice,
   isAndroidDevice,
   isMobileDevice,
 } from './exportCalendar.ts';
 import {
   buildCalendarFeedUrl,
+  decodeCalendarFeedToken,
   generateIcsFromQuery,
+  generateIcsFromRequestUrl,
   parseCalendarFeedQuery,
 } from './calendarFeed.ts';
 import type { UserHealthProfile } from '../types/calendar.ts';
@@ -162,15 +167,29 @@ test('rolling months advance to next month when requested late in the month (>= 
   }
 });
 
-test('generateIcsContent escapes text, appends - UNITEC Salud to each study, and uses rolling future DTSTART', () => {
+test('generateIcsContent escapes text, folds lines <= 75 octets, uses deterministic UIDs, and appends - UNITEC Salud', () => {
   const reqDate = new Date('2026-11-24T18:00:00Z');
   const events = generatePreventivePlan(DEFAULT_PROFILE, reqDate);
   const ics = generateIcsContent(events);
+  const icsRepeat = generateIcsContent(events);
+  assert.equal(ics, icsRepeat, 'ICS output should be deterministic across calls');
   assert.ok(ics.includes('BEGIN:VCALENDAR'));
   assert.ok(ics.includes('END:VCALENDAR'));
   assert.ok(ics.includes('BEGIN:VEVENT'));
+  assert.ok(ics.includes(`X-WR-TIMEZONE:${DEFAULT_PROFILE.timeZone}`));
   assert.ok(ics.includes('DTSTART:20270212T'), 'Feb study requested in Nov 2026 should land in Feb 2027');
-  assert.ok(ics.includes('Mastografía bilateral - UNITEC Salud'), 'Each exported study must include - UNITEC Salud');
+
+  const encoder = new TextEncoder();
+  const physicalLines = ics.split('\r\n');
+  for (const line of physicalLines) {
+    assert.ok(
+      encoder.encode(line).length <= 75,
+      `RFC 5545 line exceeds 75 octets: ${line}`
+    );
+  }
+
+  const unfolded = ics.replace(/\r\n /g, '');
+  assert.ok(unfolded.includes('Mastografía bilateral - UNITEC Salud'), 'Each exported study must include - UNITEC Salud');
   assert.equal(
     formatCalendarExportTitle('🩸 Glucosa en ayunas'),
     '🩸 Glucosa en ayunas - UNITEC Salud'
@@ -198,7 +217,7 @@ test('isMobileDevice detects iPhone, Android, and iPadOS while keeping Mac and P
   assert.equal(isMobileDevice(winUa, 10), false);
 });
 
-test('calendarFeed round-trips profile into webcal URL and generates valid ICS with - UNITEC Salud', () => {
+test('calendarFeed encodes query-free .ics webcal URL and round-trips profile cleanly', () => {
   const reqDate = new Date('2026-11-25T15:00:00Z');
   const urlStr = buildCalendarFeedUrl(
     {
@@ -218,19 +237,62 @@ test('calendarFeed round-trips profile into webcal URL and generates valid ICS w
     'webcal'
   );
 
-  assert.ok(urlStr.startsWith('webcal://prevencion-unitec.vercel.app/api/calendar.ics?'));
+  assert.ok(urlStr.startsWith('webcal://prevencion-unitec.vercel.app/api/cal/'));
+  assert.ok(urlStr.endsWith('/plan-preventivo-unitec.ics'));
+  assert.ok(!urlStr.includes('?'), 'webcal URL must have zero query parameters for strict Apple Calendar validation');
+
   const parsedUrl = new URL(urlStr.replace(/^webcal:/, 'https:'));
-  const { profile, requestDate } = parseCalendarFeedQuery(parsedUrl.searchParams);
+  const token = parsedUrl.pathname.split('/api/cal/')[1].split('/')[0];
+  const { profile, requestDate } = decodeCalendarFeedToken(token);
   assert.equal(profile.age, 32);
   assert.equal(profile.gender, 'female');
   assert.equal(profile.isSedentary, true);
   assert.equal(profile.riskFactors.smoking, true);
   assert.equal(profile.riskFactors.vaping, false);
+  assert.equal(profile.timeZone, 'America/Mexico_City');
   assert.equal(requestDate.getTime(), reqDate.getTime());
 
-  const ics = generateIcsFromQuery(parsedUrl.searchParams);
-  assert.ok(ics.includes('BEGIN:VCALENDAR'));
-  assert.ok(ics.includes('Citología cervical (Papanicolaou) - UNITEC Salud'));
+  const icsFromPath = generateIcsFromRequestUrl(parsedUrl.pathname).replace(/\r\n /g, '');
+  assert.ok(icsFromPath.includes('BEGIN:VCALENDAR'));
+  assert.ok(icsFromPath.includes('Citología cervical (Papanicolaou) - UNITEC Salud'));
+
+  // Legacy query string compatibility
+  const legacyParams = new URLSearchParams({
+    age: '32',
+    g: 'f',
+    sed: '1',
+    rf: '1000',
+    tz: 'America/Mexico_City',
+    ts: String(reqDate.getTime()),
+  });
+  const legacy = parseCalendarFeedQuery(legacyParams);
+  assert.equal(legacy.profile.age, 32);
+  assert.ok(generateIcsFromQuery(legacyParams).includes('BEGIN:VCALENDAR'));
+});
+
+test('Google Calendar and Outlook subscription/event links encode feed URLs and - UNITEC Salud branding', () => {
+  const feedUrl = 'https://prevencion-unitec.vercel.app/api/cal/32-f-1-1000-1795621929382-VVRD/plan-preventivo-unitec.ics';
+  const googleSub = generateGoogleCalendarSubscribeLink(feedUrl);
+  assert.ok(googleSub.startsWith('https://calendar.google.com/calendar/r?cid='));
+  assert.ok(googleSub.includes(encodeURIComponent(feedUrl)));
+
+  const officeSub = generateOutlookSubscribeLink(feedUrl, 'office');
+  assert.ok(officeSub.startsWith('https://outlook.office.com/calendar/0/addfromweb?'));
+  assert.equal(new URL(officeSub).searchParams.get('url'), feedUrl);
+
+  const liveSub = generateOutlookSubscribeLink(feedUrl, 'live');
+  assert.ok(liveSub.startsWith('https://outlook.live.com/calendar/0/addfromweb?'));
+  assert.equal(new URL(liveSub).searchParams.get('url'), feedUrl);
+
+  const events = generatePreventivePlan(DEFAULT_PROFILE, new Date('2026-11-25T15:00:00Z'));
+  const officeEvent = new URL(generateOutlookEventWebLink(events[0], 'office'));
+  assert.equal(officeEvent.hostname, 'outlook.office.com');
+  assert.equal(officeEvent.pathname, '/calendar/deeplink/compose');
+  assert.ok(officeEvent.searchParams.get('subject')?.endsWith('- UNITEC Salud'));
+  assert.ok(officeEvent.searchParams.get('startdt')?.endsWith('Z'));
+
+  const liveEvent = new URL(generateOutlookEventWebLink(events[0], 'live'));
+  assert.equal(liveEvent.hostname, 'outlook.live.com');
 });
 
 test('createEmptyProfileDraft starts blank and validateProfileDraft enforces required fields', () => {

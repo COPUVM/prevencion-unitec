@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/api/cal/:token/plan-preventivo-unitec.ics",
+      "destination": "/api/calendar?token=:token"
+    },
+    {
       "source": "/api/calendar.ics",
       "destination": "/api/calendar"
     }

@@ -4,7 +4,7 @@
  */
 
 import React from 'react';
-import { User, Clock, ShieldAlert, HeartPulse, RefreshCw, Check, AlertCircle } from 'lucide-react';
+import { Check, AlertCircle, RefreshCw, HeartPulse } from 'lucide-react';
 import type { ProfileDraft } from '../types/calendar.ts';
 import type { ProfileValidationErrors } from '../utils/preventiveEngine.ts';
 
@@ -69,101 +69,88 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
   };
 
   return (
-    <div className="bg-white border border-[#006FBA]/15 rounded-3xl p-6 sm:p-7 shadow-[0_12px_40px_rgba(0,111,186,0.06)] relative overflow-hidden">
-      {/* Subtle decorative brand glow in the top-right corner */}
-      <div className="absolute top-0 right-0 w-80 h-40 bg-gradient-to-bl from-[#006FBA]/5 via-[#F68B1F]/5 to-transparent rounded-bl-full pointer-events-none"></div>
-
-      {/* Form Header */}
-      <div className="mb-6 pb-4 border-b border-slate-100 flex items-center justify-between relative z-10">
-        <div className="flex items-center gap-3">
-          <span className="h-10 w-10 rounded-2xl bg-[#006FBA]/10 text-[#006FBA] flex items-center justify-center font-bold shrink-0">
-            <User className="w-5 h-5 text-[#006FBA]" />
-          </span>
-          <div>
-            <h2 className="text-base font-extrabold text-[#003865] tracking-tight">
-              Perfil clínico (evaluación individual)
-            </h2>
-            <p className="text-xs text-slate-500 mt-0.5 font-medium">
-              Ingresa tus datos y presiona el botón para generar los estudios recomendados para tu perfil.
-            </p>
-          </div>
-        </div>
+    <section
+      aria-labelledby="profile-form-heading"
+      className="bg-white border border-[#D0D7DE] rounded-md p-5 sm:p-7"
+    >
+      {/* Header */}
+      <div className="pb-4 border-b border-[#E5E7EB]">
+        <h2 id="profile-form-heading" className="text-lg font-bold text-[#003865] tracking-tight">
+          Tus datos
+        </h2>
+        <p className="text-xs sm:text-sm text-[#4B5563] mt-0.5">
+          Los campos marcados con <span className="text-[#C25E00] font-semibold">*</span> son obligatorios.
+        </p>
       </div>
 
-      {/* Main Parameters Grid: Edad, Sexo, Zona Horaria */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-5 relative z-10">
+      {/* Row 1: Edad, Sexo, Zona horaria */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-5 md:gap-8 py-5 border-b border-[#E5E7EB] items-start">
         {/* Edad */}
-        <div
-          className={`p-4 rounded-2xl border flex flex-col justify-between transition-colors ${
-            errors.age
-              ? 'bg-rose-50/40 border-rose-300'
-              : 'bg-slate-50/70 border-slate-200/80'
-          }`}
-        >
-          <div className="flex justify-between items-center mb-2">
-            <label htmlFor="age-range" className="text-xs font-bold text-slate-700">
-              Edad <span className="text-[#F68B1F]">*</span>
+        <div className="flex flex-col">
+          <div className="flex items-baseline justify-between gap-2 mb-2.5">
+            <label htmlFor="age-range" className="text-sm font-semibold text-[#111827]">
+              Edad <span className="text-[#C25E00]">*</span>
             </label>
             <span
-              className={`text-xs font-extrabold px-2.5 py-0.5 rounded-lg border shadow-xs ${
+              className={`text-sm tabular-nums ${
                 profile.age
-                  ? 'text-[#006FBA] bg-white border-[#006FBA]/20'
-                  : 'text-slate-400 bg-white border-slate-200 font-semibold'
+                  ? 'font-bold text-[#003865]'
+                  : 'font-normal text-[#57606A]'
               }`}
             >
               {profile.age ? `${profile.age} años` : 'Sin seleccionar'}
             </span>
           </div>
-          <input
-            id="age-range"
-            type="range"
-            min="18"
-            max="95"
-            value={profile.age || '18'}
-            aria-valuetext={profile.age ? `${profile.age} años` : 'Sin seleccionar'}
-            aria-invalid={Boolean(errors.age)}
-            onPointerDown={() => {
-              if (!profile.age) {
-                onChange({ ...profile, age: '18' });
-              }
-            }}
-            onChange={(e) => onChange({ ...profile, age: e.target.value })}
-            className={`w-full cursor-pointer h-2 bg-slate-200 rounded-lg mt-1 transition-opacity ${
-              profile.age ? 'accent-[#006FBA]' : 'accent-slate-400 opacity-75'
-            }`}
-          />
-          <div className="flex justify-between text-[10px] text-slate-400 font-medium mt-1.5">
+          <div className="min-h-[42px] flex items-center">
+            <input
+              id="age-range"
+              type="range"
+              min="18"
+              max="95"
+              value={profile.age || '18'}
+              aria-valuetext={profile.age ? `${profile.age} años` : 'Sin seleccionar'}
+              aria-invalid={Boolean(errors.age)}
+              onPointerDown={() => {
+                if (!profile.age) {
+                  onChange({ ...profile, age: '18' });
+                }
+              }}
+              onChange={(e) => onChange({ ...profile, age: e.target.value })}
+              className={`clinical-slider ${profile.age ? '' : 'clinical-slider-empty'}`}
+            />
+          </div>
+          <div className="flex justify-between text-xs text-[#57606A] tabular-nums">
             <span>18 años</span>
             <span>95 años</span>
           </div>
           {errors.age && (
-            <p role="alert" className="text-[11px] font-semibold text-rose-600 mt-1.5 flex items-center gap-1">
-              <AlertCircle className="w-3 h-3 shrink-0" />
-              {errors.age}
+            <p role="alert" className="text-xs font-medium text-[#B42318] mt-2 flex items-center gap-1.5">
+              <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>{errors.age}</span>
             </p>
           )}
         </div>
 
-        {/* Sexo (solo Femenino / Masculino, sin selección inicial) */}
-        <div
-          className={`p-4 rounded-2xl border flex flex-col justify-between transition-colors ${
-            errors.gender
-              ? 'bg-rose-50/40 border-rose-300'
-              : 'bg-slate-50/70 border-slate-200/80'
-          }`}
-        >
-          <label className="block text-xs font-bold text-slate-700 mb-2">
-            Sexo <span className="text-[#F68B1F]">*</span>
-          </label>
-          <div className="grid grid-cols-2 gap-1.5 bg-white p-1 rounded-xl border border-slate-200 shadow-xs">
+        {/* Sexo */}
+        <div role="group" aria-labelledby="gender-group-label" className="flex flex-col">
+          <span id="gender-group-label" className="text-sm font-semibold text-[#111827] mb-2.5">
+            Sexo <span className="text-[#C25E00]">*</span>
+          </span>
+          <div
+            className={`grid grid-cols-2 rounded border overflow-hidden divide-x ${
+              errors.gender
+                ? 'border-[#B42318] divide-[#B42318]'
+                : 'border-[#9CA3AF] divide-[#9CA3AF]'
+            }`}
+          >
             <button
               type="button"
               onClick={() => onChange({ ...profile, gender: 'female' })}
               aria-pressed={profile.gender === 'female'}
-              className={`py-2 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+              className={`min-h-[42px] px-3 py-2 text-sm font-semibold transition-all duration-150 active:scale-[0.98] cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#003865] ${
                 profile.gender === 'female'
-                  ? 'bg-gradient-to-r from-[#006FBA] to-[#00529B] text-white shadow-sm'
-                  : 'text-slate-600 hover:text-[#006FBA] hover:bg-slate-50'
+                  ? 'bg-[#005596] text-white'
+                  : 'bg-white text-[#1F2937] hover:bg-[#F0F6FC] hover:text-[#005596]'
               }`}
             >
               Femenino
@@ -172,37 +159,33 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
               type="button"
               onClick={() => onChange({ ...profile, gender: 'male' })}
               aria-pressed={profile.gender === 'male'}
-              className={`py-2 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+              className={`min-h-[42px] px-3 py-2 text-sm font-semibold transition-all duration-150 active:scale-[0.98] cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#003865] ${
                 profile.gender === 'male'
-                  ? 'bg-gradient-to-r from-[#006FBA] to-[#00529B] text-white shadow-sm'
-                  : 'text-slate-600 hover:text-[#006FBA] hover:bg-slate-50'
+                  ? 'bg-[#005596] text-white'
+                  : 'bg-white text-[#1F2937] hover:bg-[#F0F6FC] hover:text-[#005596]'
               }`}
             >
               Masculino
             </button>
           </div>
           {errors.gender && (
-            <p role="alert" className="text-[11px] font-semibold text-rose-600 mt-1.5 flex items-center gap-1">
-              <AlertCircle className="w-3 h-3 shrink-0" />
-              {errors.gender}
+            <p role="alert" className="text-xs font-medium text-[#B42318] mt-2 flex items-center gap-1.5">
+              <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>{errors.gender}</span>
             </p>
           )}
         </div>
 
         {/* Zona horaria */}
-        <div className="bg-slate-50/70 p-4 rounded-2xl border border-slate-200/80 flex flex-col justify-between">
-          <label
-            htmlFor="timezone-select"
-            className="text-xs font-bold text-slate-700 mb-2 flex items-center gap-1.5"
-          >
-            <Clock className="w-3.5 h-3.5 text-[#006FBA]" />
-            Zona Horaria
+        <div className="flex flex-col">
+          <label htmlFor="timezone-select" className="text-sm font-semibold text-[#111827] mb-2.5">
+            Zona horaria
           </label>
           <select
             id="timezone-select"
             value={profile.timeZone}
             onChange={(e) => onChange({ ...profile, timeZone: e.target.value })}
-            className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-xs text-slate-800 font-semibold focus:outline-none focus:border-[#006FBA] focus:ring-2 focus:ring-[#006FBA]/10 shadow-xs"
+            className="w-full min-h-[42px] bg-white border border-[#9CA3AF] rounded px-3 py-2 text-sm text-[#111827] focus-visible:outline-2 focus-visible:outline-[#006FBA] focus:border-[#006FBA]"
           >
             {!COMMON_TIMEZONES.includes(profile.timeZone) && (
               <option value={profile.timeZone}>{profile.timeZone} (Detectada)</option>
@@ -216,61 +199,58 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
         </div>
       </div>
 
-      {/* Nivel de Actividad Física Binario (sin selección inicial) */}
-      <div
-        className={`p-4 rounded-2xl border mb-6 relative z-10 transition-colors ${
-          errors.isSedentary
-            ? 'bg-rose-50/40 border-rose-300'
-            : 'bg-slate-50/70 border-slate-200/80'
-        }`}
-      >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+      {/* Row 2: Actividad física semanal */}
+      <div role="group" aria-labelledby="activity-group-label" className="py-5 border-b border-[#E5E7EB]">
+        <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 sm:gap-4 mb-3">
           <div>
-            <label className="block text-xs font-bold text-[#003865]">
-              Nivel de actividad física semanal <span className="text-[#F68B1F]">*</span>
-            </label>
-            <p className="text-[11px] text-slate-500 font-medium mt-0.5">
-              Criterio clínico (OMS): realizar menos de 150 minutos (2.5 horas) a la semana se considera sedentarismo.
+            <span id="activity-group-label" className="block text-sm font-semibold text-[#111827]">
+              Nivel de actividad física semanal <span className="text-[#C25E00]">*</span>
+            </span>
+            <p className="text-xs text-[#4B5563] mt-0.5">
+              La OMS considera sedentarismo realizar menos de 150 minutos (2.5 horas) a la semana.
             </p>
           </div>
           {profile.isSedentary !== null && (
             <span
-              className={`self-start sm:self-auto text-[11px] font-bold px-2.5 py-1 rounded-full border shrink-0 ${
-                profile.isSedentary
-                  ? 'bg-[#F68B1F]/15 text-[#D56B02] border-[#F68B1F]/30'
-                  : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+              className={`text-xs font-semibold shrink-0 ${
+                profile.isSedentary ? 'text-[#B45309]' : 'text-[#047857]'
               }`}
             >
-              {profile.isSedentary ? 'Factor activo: Sedentarismo' : 'Nivel saludable'}
+              {profile.isSedentary ? 'Clasificación: sedentarismo' : 'Clasificación: nivel saludable'}
             </span>
           )}
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <button
             type="button"
             onClick={() => onChange({ ...profile, isSedentary: true })}
             aria-pressed={profile.isSedentary === true}
-            className={`px-4 py-3 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-3 ${
+            className={`px-4 py-3 rounded-md border text-left transition-all duration-150 hover:-translate-y-0.5 hover:shadow-xs active:translate-y-0 active:scale-[0.99] cursor-pointer flex items-center justify-between gap-4 min-h-[54px] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003865] ${
               profile.isSedentary === true
-                ? 'bg-gradient-to-r from-[#F68B1F]/12 to-[#F68B1F]/5 border-[#F68B1F] text-[#003865] shadow-xs ring-1 ring-[#F68B1F]/30'
-                : 'bg-white border-slate-200 text-slate-600 hover:border-[#006FBA]/40'
+                ? 'bg-[#FDF6EE] border-[#C25E00] ring-1 ring-[#C25E00]'
+                : errors.isSedentary
+                ? 'bg-[#FEF3F2] border-[#B42318] hover:bg-[#FEE4E2]/60'
+                : 'bg-white border-[#C5CCD4] hover:border-[#006FBA]/60 hover:bg-[#F9FAFB]'
             }`}
           >
             <div>
-              <div className="text-xs font-bold">Menos de 2.5 horas a la semana</div>
-              <div className="text-[11px] text-slate-500 font-medium mt-0.5">
+              <div className="text-sm font-semibold text-[#111827]">
+                Menos de 2.5 horas a la semana
+              </div>
+              <div className="text-xs text-[#4B5563] mt-0.5 tabular-nums">
                 Menos de 150 min/sem · Se considera sedentario
               </div>
             </div>
             <span
-              className={`h-5 w-5 rounded-full flex items-center justify-center shrink-0 border ${
+              aria-hidden="true"
+              className={`h-5 w-5 rounded-full flex items-center justify-center shrink-0 border transition-colors duration-150 ${
                 profile.isSedentary === true
-                  ? 'bg-[#F68B1F] border-[#F68B1F] text-white'
-                  : 'border-slate-300 bg-white'
+                  ? 'bg-[#C25E00] border-[#C25E00] text-white'
+                  : 'border-[#6B7280] bg-white'
               }`}
             >
-              {profile.isSedentary === true && <Check className="w-3 h-3" />}
+              {profile.isSedentary === true && <Check className="w-3 h-3 stroke-[2.5]" />}
             </span>
           </button>
 
@@ -278,44 +258,53 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
             type="button"
             onClick={() => onChange({ ...profile, isSedentary: false })}
             aria-pressed={profile.isSedentary === false}
-            className={`px-4 py-3 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-3 ${
+            className={`px-4 py-3 rounded-md border text-left transition-all duration-150 hover:-translate-y-0.5 hover:shadow-xs active:translate-y-0 active:scale-[0.99] cursor-pointer flex items-center justify-between gap-4 min-h-[54px] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003865] ${
               profile.isSedentary === false
-                ? 'bg-gradient-to-r from-[#006FBA]/10 to-[#00529B]/5 border-[#006FBA] text-[#003865] shadow-xs ring-1 ring-[#006FBA]/30'
-                : 'bg-white border-slate-200 text-slate-600 hover:border-[#006FBA]/40'
+                ? 'bg-[#F0F6FC] border-[#005596] ring-1 ring-[#005596]'
+                : errors.isSedentary
+                ? 'bg-[#FEF3F2] border-[#B42318] hover:bg-[#FEE4E2]/60'
+                : 'bg-white border-[#C5CCD4] hover:border-[#006FBA]/60 hover:bg-[#F9FAFB]'
             }`}
           >
             <div>
-              <div className="text-xs font-bold">2.5 horas o más a la semana</div>
-              <div className="text-[11px] text-slate-500 font-medium mt-0.5">
-                150+ min/sem de actividad moderada o vigorosa · Moderado-Activo
+              <div className="text-sm font-semibold text-[#111827]">
+                2.5 horas o más a la semana
+              </div>
+              <div className="text-xs text-[#4B5563] mt-0.5 tabular-nums">
+                150+ min/sem de actividad moderada o vigorosa · Moderado-activo
               </div>
             </div>
             <span
-              className={`h-5 w-5 rounded-full flex items-center justify-center shrink-0 border ${
+              aria-hidden="true"
+              className={`h-5 w-5 rounded-full flex items-center justify-center shrink-0 border transition-colors duration-150 ${
                 profile.isSedentary === false
-                  ? 'bg-[#006FBA] border-[#006FBA] text-white'
-                  : 'border-slate-300 bg-white'
+                  ? 'bg-[#005596] border-[#005596] text-white'
+                  : 'border-[#6B7280] bg-white'
               }`}
             >
-              {profile.isSedentary === false && <Check className="w-3 h-3" />}
+              {profile.isSedentary === false && <Check className="w-3 h-3 stroke-[2.5]" />}
             </span>
           </button>
         </div>
+
         {errors.isSedentary && (
-          <p role="alert" className="text-[11px] font-semibold text-rose-600 mt-2 flex items-center gap-1">
-            <AlertCircle className="w-3 h-3 shrink-0" />
-            {errors.isSedentary}
+          <p role="alert" className="text-xs font-medium text-[#B42318] mt-2 flex items-center gap-1.5">
+            <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span>{errors.isSedentary}</span>
           </p>
         )}
       </div>
 
-      {/* 4 Acciones / Factores adicionales (todos sin marcar al inicio) */}
-      <div className="mb-6 relative z-10">
-        <label className="text-xs font-extrabold uppercase tracking-wider text-[#003865] mb-2.5 flex items-center gap-2">
-          <ShieldAlert className="w-4 h-4 text-[#F68B1F]" />
+      {/* Row 3: Hábitos (emojis conservados) */}
+      <div role="group" aria-labelledby="habits-group-label" className="py-5">
+        <span id="habits-group-label" className="block text-sm font-semibold text-[#111827]">
           Selecciona la opción si realizas las siguientes acciones
-        </label>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-2">
+        </span>
+        <p className="text-xs text-[#4B5563] mt-0.5 mb-3">
+          Opcional. Si ninguna aplica a ti, déjalas sin marcar.
+        </p>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {ACTION_FACTORS.map(({ key, label, icon }) => {
             const active = profile.riskFactors[key];
             return (
@@ -324,24 +313,27 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
                 type="button"
                 onClick={() => toggleRisk(key)}
                 aria-pressed={active}
-                className={`px-4 py-3 rounded-2xl text-xs font-semibold border text-left flex items-center justify-between gap-3 transition-all cursor-pointer ${
+                className={`px-4 py-3 rounded-md border text-left flex items-center justify-between gap-3 min-h-[48px] transition-all duration-150 hover:-translate-y-0.5 hover:shadow-xs active:translate-y-0 active:scale-[0.99] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003865] ${
                   active
-                    ? 'bg-gradient-to-br from-[#006FBA]/10 to-[#F68B1F]/10 border-[#006FBA] text-[#003865] shadow-xs ring-1 ring-[#006FBA]/30 font-bold'
-                    : 'bg-white border-slate-200 text-slate-700 hover:border-[#006FBA]/40 hover:bg-slate-50/80 shadow-2xs'
+                    ? 'bg-[#F0F6FC] border-[#005596] ring-1 ring-[#005596] text-[#111827]'
+                    : 'bg-white border-[#C5CCD4] text-[#1F2937] hover:border-[#006FBA]/60 hover:bg-[#F9FAFB]'
                 }`}
               >
-                <div className="flex items-center gap-3">
-                  <span className="text-lg shrink-0">{icon}</span>
-                  <span className="leading-snug">{label}</span>
-                </div>
+                <span className="flex items-center gap-3 text-sm leading-snug font-medium">
+                  <span className="text-base leading-none shrink-0" aria-hidden="true">
+                    {icon}
+                  </span>
+                  <span>{label}</span>
+                </span>
                 <span
-                  className={`h-5 w-5 rounded-md flex items-center justify-center shrink-0 border transition-colors ${
+                  aria-hidden="true"
+                  className={`h-5 w-5 rounded-[3px] flex items-center justify-center shrink-0 border transition-colors duration-150 ${
                     active
-                      ? 'bg-[#006FBA] border-[#006FBA] text-white'
-                      : 'border-slate-300 bg-slate-50'
+                      ? 'bg-[#005596] border-[#005596] text-white'
+                      : 'border-[#6B7280] bg-white'
                   }`}
                 >
-                  {active && <Check className="w-3.5 h-3.5" />}
+                  {active && <Check className="w-3.5 h-3.5 stroke-[2.5]" />}
                 </span>
               </button>
             );
@@ -349,34 +341,34 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
         </div>
       </div>
 
-      {/* Botón naranja: "Quiero mi plan preventivo anual" */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t border-slate-100 relative z-10">
-        <div className="text-xs font-medium text-slate-500">
+      {/* Action Footer */}
+      <div className="pt-4 border-t border-[#E5E7EB] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="text-xs sm:text-sm">
           {hasPendingChanges && (
-            <span className="inline-flex items-center gap-1.5 text-[#D56B02] font-semibold bg-[#F68B1F]/10 border border-[#F68B1F]/25 px-3 py-1 rounded-full">
+            <p className="text-[#B45309] font-semibold">
               Realizaste cambios · Haz clic en el botón para actualizar tu plan
-            </span>
+            </p>
           )}
         </div>
         <button
           type="button"
           onClick={onGenerate}
           disabled={isGenerating}
-          className="w-full sm:w-auto px-8 py-3 rounded-2xl bg-gradient-to-r from-[#F68B1F] via-[#E87E13] to-[#D56B02] hover:from-[#FA9938] hover:to-[#E57A0F] text-white text-sm font-extrabold transition-all shadow-lg shadow-[#F68B1F]/30 hover:shadow-xl hover:shadow-[#F68B1F]/40 active:scale-95 flex items-center justify-center gap-2.5 cursor-pointer"
+          className="w-full sm:w-auto px-7 py-3 min-h-[44px] rounded-md bg-[#E67700] hover:bg-[#F28411] disabled:opacity-70 text-white text-sm font-bold whitespace-nowrap inline-flex items-center justify-center gap-2 shadow-sm hover:shadow-[0_6px_16px_rgba(230,119,0,0.32)] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.97] transition-all duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003865]"
         >
           {isGenerating ? (
             <>
-              <RefreshCw className="w-4 h-4 animate-spin text-white" />
+              <RefreshCw className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
               <span>Generando plan personalizado...</span>
             </>
           ) : (
             <>
-              <HeartPulse className="w-5 h-5 text-white" />
+              <HeartPulse className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>Quiero mi plan preventivo anual</span>
             </>
           )}
         </button>
       </div>
-    </div>
+    </section>
   );
 };

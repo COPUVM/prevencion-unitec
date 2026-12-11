@@ -85,6 +85,93 @@ export function generateGoogleCalendarWebLink(event: GoogleCalendarEvent): strin
   return `https://calendar.google.com/calendar/render?${params.toString()}`;
 }
 
+export type OutlookAccountType = 'office' | 'live';
+
+/**
+ * Creates a Google Calendar web subscription URL pointing to the public HTTPS .ics feed (best on desktop)
+ */
+export function generateGoogleCalendarSubscribeLink(httpsFeedUrl: string): string {
+  return `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(httpsFeedUrl)}`;
+}
+
+/**
+ * Creates an Outlook on the web subscription URL for Microsoft 365 (office) or personal (live) accounts
+ */
+export function generateOutlookSubscribeLink(
+  httpsFeedUrl: string,
+  accountType: OutlookAccountType = 'office',
+  calendarName: string = 'Plan Preventivo Anual - UNITEC Salud'
+): string {
+  const host = accountType === 'live' ? 'outlook.live.com' : 'outlook.office.com';
+  const params = new URLSearchParams({
+    url: httpsFeedUrl,
+    name: calendarName,
+  });
+  return `https://${host}/calendar/0/addfromweb?${params.toString()}`;
+}
+
+/**
+ * Creates a direct Outlook web/app compose deeplink for an individual preventive study event
+ */
+export function generateOutlookEventWebLink(
+  event: GoogleCalendarEvent,
+  accountType: OutlookAccountType = 'office'
+): string {
+  const toUtcIso = (isoStr: string) => {
+    try {
+      return new Date(isoStr).toISOString().replace(/\.\d{3}Z$/, 'Z');
+    } catch {
+      return isoStr;
+    }
+  };
+
+  const host = accountType === 'live' ? 'outlook.live.com' : 'outlook.office.com';
+  const params = new URLSearchParams({
+    path: '/calendar/action/compose',
+    rru: 'addevent',
+    subject: formatCalendarExportTitle(event.summary),
+    startdt: toUtcIso(event.start.dateTime),
+    enddt: toUtcIso(event.end.dateTime),
+    body: `${event.description}\n\n[Plan Preventivo Anual - UNITEC Salud]`,
+  });
+
+  return `https://${host}/calendar/deeplink/compose?${params.toString()}`;
+}
+
+/**
+ * Folds an iCalendar property line to <= 75 UTF-8 octets per RFC 5545 Section 3.1
+ */
+export function foldIcsLine(line: string): string {
+  const encoder = new TextEncoder();
+  if (encoder.encode(line).length <= 75) {
+    return line;
+  }
+
+  const chunks: string[] = [];
+  let current = '';
+  let currentBytes = 0;
+  const maxBytesFirst = 75;
+  const maxBytesContinuation = 74; // accounting for leading single space
+
+  for (const char of line) {
+    const charBytes = encoder.encode(char).length;
+    const limit = chunks.length === 0 ? maxBytesFirst : maxBytesContinuation;
+    if (currentBytes + charBytes > limit && current.length > 0) {
+      chunks.push(current);
+      current = char;
+      currentBytes = charBytes;
+    } else {
+      current += char;
+      currentBytes += charBytes;
+    }
+  }
+  if (current.length > 0) {
+    chunks.push(current);
+  }
+
+  return chunks.join('\r\n ');
+}
+
 /**
  * Converts events into a valid iCalendar (.ics) RFC-5545 string
  */
@@ -101,6 +188,8 @@ export function generateIcsContent(events: GoogleCalendarEvent[]): string {
     return `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}${pad(d.getUTCSeconds())}Z`;
   };
 
+  const primaryTz = events[0]?.start?.timeZone || 'America/Mexico_City';
+
   const lines: string[] = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
@@ -108,13 +197,18 @@ export function generateIcsContent(events: GoogleCalendarEvent[]): string {
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     'X-WR-CALNAME:Plan Preventivo Anual - UNITEC Salud',
+    `X-WR-TIMEZONE:${escapeIcsText(primaryTz)}`,
   ];
 
+  const dtStamp = events[0]?.start?.dateTime
+    ? formatIcsDate(events[0].start.dateTime)
+    : formatIcsDate(new Date().toISOString());
+
   events.forEach((event, index) => {
-    const uid = `preventical-${Date.now()}-${index}@preventical.internal`;
-    const dtStamp = formatIcsDate(new Date().toISOString());
     const dtStart = formatIcsDate(event.start.dateTime);
     const dtEnd = formatIcsDate(event.end.dateTime);
+    const safeEventId = (event.id || `ev-${index}`).replace(/[^A-Za-z0-9_-]/g, '');
+    const uid = `unitec-salud-${safeEventId}-${dtStart}@unitec.mx`;
     const exportedTitle = formatCalendarExportTitle(event.summary);
 
     lines.push('BEGIN:VEVENT');
@@ -122,12 +216,14 @@ export function generateIcsContent(events: GoogleCalendarEvent[]): string {
     lines.push(`DTSTAMP:${dtStamp}`);
     lines.push(`DTSTART:${dtStart}`);
     lines.push(`DTEND:${dtEnd}`);
-    lines.push(`SUMMARY:${escapeIcsText(exportedTitle)}`);
-    lines.push(`DESCRIPTION:${escapeIcsText(event.description)}`);
+    lines.push('STATUS:CONFIRMED');
+    lines.push('TRANSP:OPAQUE');
+    lines.push(foldIcsLine(`SUMMARY:${escapeIcsText(exportedTitle)}`));
+    lines.push(foldIcsLine(`DESCRIPTION:${escapeIcsText(event.description)}`));
 
     if (event.recurrence) {
       event.recurrence.forEach((rrule) => {
-        lines.push(rrule);
+        lines.push(foldIcsLine(rrule));
       });
     }
 
@@ -136,7 +232,7 @@ export function generateIcsContent(events: GoogleCalendarEvent[]): string {
       const firstOverride = event.reminders.overrides[0];
       lines.push('BEGIN:VALARM');
       lines.push('ACTION:DISPLAY');
-      lines.push(`DESCRIPTION:${escapeIcsText(exportedTitle)}`);
+      lines.push(foldIcsLine(`DESCRIPTION:${escapeIcsText(exportedTitle)}`));
       lines.push(`TRIGGER:-PT${firstOverride.minutes}M`);
       lines.push('END:VALARM');
     }
@@ -145,7 +241,7 @@ export function generateIcsContent(events: GoogleCalendarEvent[]): string {
   });
 
   lines.push('END:VCALENDAR');
-  return lines.join('\r\n');
+  return lines.join('\r\n') + '\r\n';
 }
 
 /**

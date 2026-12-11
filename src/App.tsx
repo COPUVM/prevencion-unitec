@@ -23,7 +23,7 @@ import { RecommendedStudiesSection } from './components/RecommendedStudiesSectio
 import { MonthDistribution } from './components/MonthDistribution.tsx';
 import { ExportCalendarFooter } from './components/ExportCalendarFooter.tsx';
 import { EmailModal } from './components/EmailModal.tsx';
-import { Stethoscope, Calendar, ShieldAlert, ClipboardCheck } from 'lucide-react';
+import { ClipboardCheck } from 'lucide-react';
 
 interface SubmittedPlanState {
   profile: UserHealthProfile;
@@ -80,7 +80,7 @@ export default function App() {
       setTimeout(() => {
         resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }, 50);
-    }, 200);
+    }, 150);
   };
 
   const rollingMonths = useMemo(() => {
@@ -104,16 +104,24 @@ export default function App() {
   );
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 flex flex-col font-sans selection:bg-[#F68B1F]/20 selection:text-[#00529B]">
-      {/* Top Header - UNITEC Aesthetic */}
+    <div className="min-h-screen bg-[#F4F6F8] text-[#111827] flex flex-col font-sans">
       <Header
         onOpenEmail={() => setIsEmailModalOpen(true)}
         showEmailButton={Boolean(submittedPlan)}
       />
 
-      {/* Main Container */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-        {/* Profile and Settings Panel */}
+      <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-7 space-y-6">
+        {/* Title & Context */}
+        <div className="space-y-1.5 max-w-2xl">
+          <h1 className="text-2xl sm:text-[28px] font-bold text-[#003865] tracking-tight text-balance leading-tight">
+            Plan médico preventivo anual
+          </h1>
+          <p className="text-sm text-[#4B5563] leading-relaxed">
+            Completa tus datos para consultar los estudios y valoraciones recomendados para los próximos 12 meses y agregarlos a tu calendario.
+          </p>
+        </div>
+
+        {/* Clinical Profile Form */}
         <ProfileForm
           profile={draft}
           onChange={(updatedDraft) => {
@@ -126,88 +134,56 @@ export default function App() {
         />
 
         {!submittedPlan ? (
-          <div className="bg-white border border-dashed border-[#006FBA]/25 rounded-3xl p-8 sm:p-10 text-center shadow-[0_8px_30px_rgba(0,111,186,0.04)]">
-            <div className="mx-auto h-12 w-12 rounded-2xl bg-[#006FBA]/10 text-[#006FBA] flex items-center justify-center mb-3.5">
-              <ClipboardCheck className="w-6 h-6" />
+          <div className="bg-white border border-dashed border-[#006FBA]/40 rounded-md px-6 py-8 sm:px-10 sm:py-9 text-center">
+            <div className="mx-auto h-11 w-11 rounded-md bg-[#F0F6FC] border border-[#006FBA]/20 text-[#005596] flex items-center justify-center mb-3">
+              <ClipboardCheck className="w-5 h-5" aria-hidden="true" />
             </div>
-            <h3 className="text-base font-extrabold text-[#003865] tracking-tight">
+            <h2 className="text-base font-bold text-[#003865] tracking-tight">
               Tu plan preventivo aparecerá aquí
-            </h3>
-            <p className="text-xs text-slate-500 font-medium max-w-md mx-auto mt-1.5 leading-relaxed">
+            </h2>
+            <p className="text-sm text-[#4B5563] max-w-lg mx-auto mt-1.5 leading-relaxed">
               Completa tu edad, sexo y nivel de actividad física, selecciona las acciones que realizas y presiona{' '}
-              <strong className="text-[#D56B02]">«Quiero mi plan preventivo anual»</strong> para calcular tus estudios y calendario personalizado.
+              <strong className="font-semibold text-[#C25E00]">«Quiero mi plan preventivo anual»</strong>{' '}
+              para calcular tus estudios y calendario personalizado.
             </p>
           </div>
         ) : (
-          <div ref={resultsRef} className="space-y-8 scroll-mt-6">
-            {/* Stats Summary Strip - 3 Focused UNITEC Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div className="bg-white border border-[#006FBA]/15 rounded-3xl p-5 shadow-[0_10px_30px_rgba(0,111,186,0.06)] hover:shadow-[0_16px_35px_rgba(0,111,186,0.12)] hover:-translate-y-1 transition-all flex items-center justify-between">
-                <div>
-                  <div className="text-[11px] text-[#006FBA] font-bold uppercase tracking-wider">
-                    Estudios Recomendados
-                  </div>
-                  <div className="text-2xl font-extrabold text-[#003865] mt-1">
-                    {submittedPlan.studies.length}
-                  </div>
-                </div>
-                <div className="h-11 w-11 rounded-2xl bg-[#006FBA]/10 border border-[#006FBA]/20 flex items-center justify-center text-[#006FBA]">
-                  <Stethoscope className="w-5 h-5 text-[#006FBA]" />
-                </div>
+          <div ref={resultsRef} className="space-y-12 scroll-mt-6">
+            {/* Two-column flat summary strip (keeps only Factores Evaluados Activos & Meses con Citas) */}
+            <dl className="grid grid-cols-1 sm:grid-cols-2 bg-white border border-[#D0D7DE] rounded-md divide-y sm:divide-y-0 sm:divide-x divide-[#D0D7DE]">
+              <div className="px-6 py-5 flex items-baseline justify-between gap-4">
+                <dt className="text-sm font-medium text-[#4B5563]">
+                  Factores evaluados activos
+                </dt>
+                <dd className="text-2xl sm:text-3xl font-bold tabular-nums text-[#003865]">
+                  {activeFactorsCount}{' '}
+                  <span className="text-sm font-normal text-[#57606A]">de 5</span>
+                </dd>
               </div>
 
-              <div className="bg-white border border-[#F68B1F]/25 rounded-3xl p-5 shadow-[0_10px_30px_rgba(246,139,31,0.08)] hover:shadow-[0_16px_35px_rgba(246,139,31,0.16)] hover:-translate-y-1 transition-all flex items-center justify-between">
-                <div>
-                  <div className="text-[11px] text-[#D56B02] font-bold uppercase tracking-wider">
-                    Factores Evaluados Activos
-                  </div>
-                  <div className="text-2xl font-extrabold text-[#D56B02] mt-1">
-                    {activeFactorsCount} <span className="text-xs font-semibold text-slate-400">/ 5</span>
-                  </div>
-                </div>
-                <div className="h-11 w-11 rounded-2xl bg-[#F68B1F]/10 border border-[#F68B1F]/25 flex items-center justify-center text-[#F68B1F]">
-                  <ShieldAlert className="w-5 h-5 text-[#F68B1F]" />
-                </div>
+              <div className="px-6 py-5 flex items-baseline justify-between gap-4">
+                <dt className="text-sm font-medium text-[#4B5563]">
+                  Meses con citas
+                </dt>
+                <dd className="text-2xl sm:text-3xl font-bold tabular-nums text-[#003865]">
+                  {monthsCoveredCount}{' '}
+                  <span className="text-sm font-normal text-[#57606A]">de 12</span>
+                </dd>
               </div>
+            </dl>
 
-              <div className="bg-white border border-[#006FBA]/15 rounded-3xl p-5 shadow-[0_10px_30px_rgba(0,111,186,0.06)] hover:shadow-[0_16px_35px_rgba(0,111,186,0.12)] hover:-translate-y-1 transition-all flex items-center justify-between">
-                <div>
-                  <div className="text-[11px] text-slate-500 font-bold uppercase tracking-wider">
-                    Meses con Citas
-                  </div>
-                  <div className="text-2xl font-extrabold text-[#003865] mt-1">
-                    {monthsCoveredCount} <span className="text-xs font-semibold text-slate-400">/ 12</span>
-                  </div>
-                </div>
-                <div className="h-11 w-11 rounded-2xl bg-[#006FBA]/10 border border-[#006FBA]/15 flex items-center justify-center text-[#006FBA]">
-                  <Calendar className="w-5 h-5 text-[#006FBA]" />
-                </div>
-              </div>
-            </div>
-
-            {/* 1. SECCIÓN: Estudios Recomendados con Descripciones y Preparación de la Matriz */}
-            <section>
+            {/* 1. Clinical record list of recommended studies */}
+            <section aria-labelledby="recommended-studies-heading">
               <RecommendedStudiesSection studies={submittedPlan.studies} />
             </section>
 
-            {/* 2. SECCIÓN: Plan Preventivo Anual - Distribución Mes a Mes */}
-            <section className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h3 className="text-lg font-extrabold text-[#003865] tracking-tight">
-                    Calendario anual personalizado
-                  </h3>
-                  <p className="text-xs text-slate-500 font-medium">
-                    Distribución estratégica mes a mes de tus estudios y valoraciones preventivas.
-                  </p>
-                </div>
-              </div>
-
+            {/* 2. 12-month flat calendar grid */}
+            <section aria-labelledby="annual-schedule-heading">
               <MonthDistribution events={events} rollingMonths={rollingMonths} />
             </section>
 
-            {/* 3. SECCIÓN FINAL: Botón y herramienta para exportar todo a calendario */}
-            <section>
+            {/* 3. Calendar export panel */}
+            <section aria-labelledby="export-calendar-heading">
               <ExportCalendarFooter
                 events={events}
                 profile={submittedPlan.profile}
@@ -218,16 +194,13 @@ export default function App() {
         )}
       </main>
 
-      {/* Footer UNITEC */}
-      <footer className="border-t border-[#006FBA]/15 bg-white py-8 text-center text-xs text-slate-500 mt-16 shadow-[0_-4px_25px_rgba(0,111,186,0.03)]">
-        <div className="max-w-7xl mx-auto px-4 flex items-center justify-center gap-2 font-medium">
-          <span className="font-extrabold text-[#003865]">Prevención UNITEC</span>
-          <span>·</span>
+      <footer className="border-t border-[#D0D7DE] bg-white py-6 mt-12">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between flex-wrap gap-2 text-xs text-[#57606A]">
+          <span className="font-semibold text-[#003865]">Prevención UNITEC</span>
           <span>Plan médico preventivo anual</span>
         </div>
       </footer>
 
-      {/* Email Modal */}
       {submittedPlan && (
         <EmailModal
           isOpen={isEmailModalOpen}
