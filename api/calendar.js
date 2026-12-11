@@ -451,26 +451,36 @@ function formatCalendarExportTitle(summary) {
 function foldIcsLine(line) {
   const encoder = new TextEncoder();
   if (encoder.encode(line).length <= 75) return line;
+  const tokens = [];
+  const chars = Array.from(line);
+  for (let i = 0; i < chars.length; i += 1) {
+    if (chars[i] === '\\' && i + 1 < chars.length) {
+      tokens.push(chars[i] + chars[i + 1]);
+      i += 1;
+    } else {
+      tokens.push(chars[i]);
+    }
+  }
   const chunks = [];
   let current = '';
   let currentBytes = 0;
-  for (const char of line) {
-    const charBytes = encoder.encode(char).length;
+  for (const token of tokens) {
+    const tokenBytes = encoder.encode(token).length;
     const limit = chunks.length === 0 ? 75 : 74;
-    if (currentBytes + charBytes > limit && current.length > 0) {
+    if (currentBytes + tokenBytes > limit && current.length > 0) {
       chunks.push(current);
-      current = char;
-      currentBytes = charBytes;
+      current = token;
+      currentBytes = tokenBytes;
     } else {
-      current += char;
-      currentBytes += charBytes;
+      current += token;
+      currentBytes += tokenBytes;
     }
   }
   if (current.length > 0) chunks.push(current);
   return chunks.join('\r\n ');
 }
 
-function generateIcsContent(events) {
+function generateIcsContent(events, createdAt) {
   const pad = (n) => n.toString().padStart(2, '0');
   const escapeIcsText = (str) =>
     str
@@ -496,7 +506,9 @@ function generateIcsContent(events) {
     `X-WR-TIMEZONE:${escapeIcsText(primaryTz)}`,
   ];
 
-  const dtStamp = events[0]?.start?.dateTime
+  const dtStamp = createdAt
+    ? formatIcsDate(createdAt.toISOString())
+    : events[0]?.start?.dateTime
     ? formatIcsDate(events[0].start.dateTime)
     : formatIcsDate(new Date().toISOString());
 
@@ -630,7 +642,7 @@ export default function handler(req, res) {
   }
 
   const { profile, requestDate } = parseCalendarRequest(req.url || '/', req.query?.token);
-  const icsContent = generateIcsContent(generatePreventivePlan(profile, requestDate));
+  const icsContent = generateIcsContent(generatePreventivePlan(profile, requestDate), requestDate);
   const byteLength = Buffer.byteLength(icsContent, 'utf8');
 
   res.statusCode = 200;

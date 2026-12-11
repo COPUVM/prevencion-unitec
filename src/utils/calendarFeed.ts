@@ -176,7 +176,7 @@ export function parseCalendarFeedQuery(searchParams: URLSearchParams): {
 export function generateIcsFromQuery(searchParams: URLSearchParams): string {
   const { profile, requestDate } = parseCalendarFeedQuery(searchParams);
   const events = generatePreventivePlan(profile, requestDate);
-  return generateIcsContent(events);
+  return generateIcsContent(events, requestDate);
 }
 
 export function generateIcsFromRequestUrl(
@@ -188,7 +188,7 @@ export function generateIcsFromRequestUrl(
   if (pathMatch && pathMatch[1]) {
     const { profile, requestDate } = decodeCalendarFeedToken(pathMatch[1]);
     const events = generatePreventivePlan(profile, requestDate);
-    return generateIcsContent(events);
+    return generateIcsContent(events, requestDate);
   }
   const normalizedFallback = Array.isArray(fallbackToken)
     ? fallbackToken[0]
@@ -196,7 +196,7 @@ export function generateIcsFromRequestUrl(
   if (normalizedFallback && !url.searchParams.has('token')) {
     const { profile, requestDate } = decodeCalendarFeedToken(normalizedFallback);
     const events = generatePreventivePlan(profile, requestDate);
-    return generateIcsContent(events);
+    return generateIcsContent(events, requestDate);
   }
   return generateIcsFromQuery(url.searchParams);
 }

@@ -91,7 +91,8 @@ export type OutlookAccountType = 'office' | 'live';
  * Creates a Google Calendar web subscription URL pointing to the public HTTPS .ics feed (best on desktop)
  */
 export function generateGoogleCalendarSubscribeLink(httpsFeedUrl: string): string {
-  return `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(httpsFeedUrl)}`;
+  const webcalUrl = httpsFeedUrl.replace(/^https?:\/\//i, 'webcal://');
+  return `https://calendar.google.com/calendar/render?cid=${encodeURIComponent(webcalUrl)}`;
 }
 
 /**
@@ -147,22 +148,33 @@ export function foldIcsLine(line: string): string {
     return line;
   }
 
+  const tokens: string[] = [];
+  const chars = Array.from(line);
+  for (let i = 0; i < chars.length; i += 1) {
+    if (chars[i] === '\\' && i + 1 < chars.length) {
+      tokens.push(chars[i] + chars[i + 1]);
+      i += 1;
+    } else {
+      tokens.push(chars[i]);
+    }
+  }
+
   const chunks: string[] = [];
   let current = '';
   let currentBytes = 0;
   const maxBytesFirst = 75;
   const maxBytesContinuation = 74; // accounting for leading single space
 
-  for (const char of line) {
-    const charBytes = encoder.encode(char).length;
+  for (const token of tokens) {
+    const tokenBytes = encoder.encode(token).length;
     const limit = chunks.length === 0 ? maxBytesFirst : maxBytesContinuation;
-    if (currentBytes + charBytes > limit && current.length > 0) {
+    if (currentBytes + tokenBytes > limit && current.length > 0) {
       chunks.push(current);
-      current = char;
-      currentBytes = charBytes;
+      current = token;
+      currentBytes = tokenBytes;
     } else {
-      current += char;
-      currentBytes += charBytes;
+      current += token;
+      currentBytes += tokenBytes;
     }
   }
   if (current.length > 0) {
@@ -175,7 +187,7 @@ export function foldIcsLine(line: string): string {
 /**
  * Converts events into a valid iCalendar (.ics) RFC-5545 string
  */
-export function generateIcsContent(events: GoogleCalendarEvent[]): string {
+export function generateIcsContent(events: GoogleCalendarEvent[], createdAt?: Date): string {
   const pad = (n: number) => n.toString().padStart(2, '0');
   const escapeIcsText = (str: string) =>
     str
@@ -200,7 +212,9 @@ export function generateIcsContent(events: GoogleCalendarEvent[]): string {
     `X-WR-TIMEZONE:${escapeIcsText(primaryTz)}`,
   ];
 
-  const dtStamp = events[0]?.start?.dateTime
+  const dtStamp = createdAt
+    ? formatIcsDate(createdAt.toISOString())
+    : events[0]?.start?.dateTime
     ? formatIcsDate(events[0].start.dateTime)
     : formatIcsDate(new Date().toISOString());
 

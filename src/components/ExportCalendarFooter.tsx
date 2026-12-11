@@ -391,7 +391,16 @@ export const ExportCalendarFooter: React.FC<ExportCalendarFooterProps> = ({
 
               {!isPrivatePreviewHost && (
                 <p className="text-xs text-[#4B5563] leading-relaxed">
-                  Si tu cuenta de Google restringe calendarios por enlace, elige los estudios uno por uno abajo o descarga el archivo .ICS.
+                  Si Google no muestra la confirmación, toca <em>Copiar enlace</em> y pégalo en{' '}
+                  <a
+                    href="https://calendar.google.com/calendar/r/settings/addbyurl"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-semibold text-[#005596] hover:text-[#003865] underline underline-offset-2"
+                  >
+                    Agregar calendario → De URL
+                  </a>
+                  , o agenda estudio por estudio abajo.
                 </p>
               )}
 

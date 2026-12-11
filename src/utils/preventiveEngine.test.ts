@@ -291,9 +291,10 @@ test('calendarFeed encodes query-free .ics webcal URL and round-trips profile cl
 
 test('Google Calendar and Outlook subscription/event links encode feed URLs and - UNITEC Salud branding', () => {
   const feedUrl = 'https://prevencion-unitec.vercel.app/api/cal/32-f-1-1000-1795621929382-VVRD/plan-preventivo-unitec.ics';
+  const expectedWebcal = 'webcal://prevencion-unitec.vercel.app/api/cal/32-f-1-1000-1795621929382-VVRD/plan-preventivo-unitec.ics';
   const googleSub = generateGoogleCalendarSubscribeLink(feedUrl);
-  assert.ok(googleSub.startsWith('https://calendar.google.com/calendar/r?cid='));
-  assert.ok(googleSub.includes(encodeURIComponent(feedUrl)));
+  assert.ok(googleSub.startsWith('https://calendar.google.com/calendar/render?cid='));
+  assert.ok(googleSub.includes(encodeURIComponent(expectedWebcal)));
 
   const officeSub = generateOutlookSubscribeLink(feedUrl, 'office');
   assert.ok(officeSub.startsWith('https://outlook.office.com/calendar/0/addfromweb?'));
@@ -391,6 +392,16 @@ test('standalone api/calendar.js has zero imports, canonical default export, and
     assert.equal(getRes.headers['content-type'], 'text/calendar; charset=utf-8');
     assert.equal(Number(getRes.headers['content-length']), Buffer.byteLength(expected, 'utf8'));
     assert.equal(getRes.body, expected);
+
+    const rawLines = getRes.body.split('\r\n');
+    for (let i = 0; i < rawLines.length - 1; i += 1) {
+      assert.ok(Buffer.byteLength(rawLines[i], 'utf8') <= 75);
+      assert.equal(
+        rawLines[i].endsWith('\\') && rawLines[i + 1].startsWith(' '),
+        false,
+        `Must not fold immediately after backslash escape: ${rawLines[i]}`
+      );
+    }
 
     const rewriteRes = invoke({ method: 'GET', url: `/api/calendar?token=${token}` });
     assert.equal(rewriteRes.body, expected);
